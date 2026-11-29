@@ -139,6 +139,11 @@ class Program:
     is_adult: Optional[bool] = None
     audio_languages: Optional[list] = None
     subtitle_languages: Optional[list] = None
+    # A/V technical attributes (raw provider values)
+    video_aspect_ratio: Optional[str] = None
+    video_color: Optional[str] = None
+    audio_codec: Optional[str] = None
+    audio_channels: Optional[int] = None
     # Ultimate Backend fields (NULL for other sources)
     ultimate_epg_id: Optional[int] = None
     schedule_id: Optional[str] = None
@@ -201,6 +206,10 @@ class Program:
             ),
             audio_languages=cls._parse_json_field(_safe("audio_languages")),
             subtitle_languages=cls._parse_json_field(_safe("subtitle_languages")),
+            video_aspect_ratio=_safe("video_aspect_ratio"),
+            video_color=_safe("video_color"),
+            audio_codec=_safe("audio_codec"),
+            audio_channels=_safe("audio_channels"),
             # Ultimate Backend fields — use _safe() so rows from other sources
             # that predate v3 don't raise KeyError
             ultimate_epg_id=_safe("ultimate_epg_id"),
@@ -279,6 +288,14 @@ class Program:
             result["audio_languages"] = self.audio_languages
         if self.subtitle_languages is not None:
             result["subtitle_languages"] = self.subtitle_languages
+        if self.video_aspect_ratio is not None:
+            result["video_aspect_ratio"] = self.video_aspect_ratio
+        if self.video_color is not None:
+            result["video_color"] = self.video_color
+        if self.audio_codec is not None:
+            result["audio_codec"] = self.audio_codec
+        if self.audio_channels is not None:
+            result["audio_channels"] = self.audio_channels
 
         # Include Ultimate Backend fields only when present so the API
         # response stays clean for programs from other sources.

@@ -55,6 +55,15 @@ MAX_BATCH_SIZE = 100
 _FETCH_ERROR = object()
 
 
+def _positive_int(value) -> Optional[int]:
+    """Int >= 1 or None (a bad upstream value must not break the UPDATE)."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 1 else None
+
+
 class UltimateBackendDetailEnrichmentService:
     """Enrich grid-imported programs with full metadata, per provider."""
 
@@ -190,6 +199,10 @@ class UltimateBackendDetailEnrichmentService:
                 is_adult        = COALESCE(?, is_adult),
                 audio_languages = COALESCE(?, audio_languages),
                 subtitle_languages = COALESCE(?, subtitle_languages),
+                video_aspect_ratio = COALESCE(?, video_aspect_ratio),
+                video_color     = COALESCE(?, video_color),
+                audio_codec     = COALESCE(?, audio_codec),
+                audio_channels  = COALESCE(?, audio_channels),
                 has_details     = 1,
                 enriched_at     = ?,
                 detail_fetch_attempts = detail_fetch_attempts + 1
@@ -223,6 +236,10 @@ class UltimateBackendDetailEnrichmentService:
                 ),
                 json.dumps(audio_langs) if audio_langs else None,
                 json.dumps(subtitle_langs) if subtitle_langs else None,
+                details.get("video_aspect_ratio") or None,
+                details.get("video_color") or None,
+                details.get("audio_codec") or None,
+                _positive_int(details.get("audio_channels")),
                 now,
                 provider_id,
                 schedule_id,

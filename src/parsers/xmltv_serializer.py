@@ -83,6 +83,62 @@ class XMLTVSerializer:
 
         return channel_elem
 
+    # XMLTV <colour> is yes/no; provider values are kept raw in the database.
+    _COLOUR_MAP = {
+        "color": "yes",
+        "colour": "yes",
+        "colored": "yes",
+        "blackandwhite": "no",
+        "black-and-white": "no",
+        "black_and_white": "no",
+        "bw": "no",
+    }
+
+    @classmethod
+    def _build_video_element(cls, program: Dict) -> Optional[Element]:
+        """<video> with <colour> and <aspect>, or None if nothing is known."""
+        aspect = program.get("video_aspect_ratio")
+        colour = cls._COLOUR_MAP.get(str(program.get("video_color") or "").lower())
+        if not aspect and not colour:
+            return None
+
+        video = Element("video")
+        # DTD child order: present, colour, aspect, quality.
+        if colour:
+            SubElement(video, "colour").text = colour
+        if aspect:
+            SubElement(video, "aspect").text = str(aspect)
+        return video
+
+    @staticmethod
+    def _xmltv_stereo(codec: Any, channels: Any) -> Optional[str]:
+        """Map codec/channel count to XMLTV's <stereo> enumeration."""
+        try:
+            count = int(channels) if channels is not None else None
+        except (TypeError, ValueError):
+            count = None
+        if count is None or count < 1:
+            return None
+        if count == 1:
+            return "mono"
+        if count == 2:
+            return "stereo"
+        if str(codec or "").lower() in ("ac3", "eac3", "e-ac3"):
+            return "dolby digital"
+        return "surround"
+
+    @classmethod
+    def _build_audio_element(cls, program: Dict) -> Optional[Element]:
+        """<audio> with <stereo>, or None if the channel count is unknown."""
+        stereo = cls._xmltv_stereo(
+            program.get("audio_codec"), program.get("audio_channels")
+        )
+        if not stereo:
+            return None
+        audio = Element("audio")
+        SubElement(audio, "stereo").text = stereo
+        return audio
+
     def serialize_program(self, program: Dict, channel_id: str) -> Element:
         """
         Serialize a program to XMLTV <programme> element.
@@ -247,6 +303,14 @@ class XMLTVSerializer:
             episode = SubElement(prog_elem, "episode-num")
             episode.text = str(raw_episode_num)
             episode.set("system", "onscreen")
+
+        # A/V attributes. DTD order: episode-num, video, audio, ..., new.
+        video_elem = self._build_video_element(program)
+        if video_elem is not None:
+            prog_elem.append(video_elem)
+        audio_elem = self._build_audio_element(program)
+        if audio_elem is not None:
+            prog_elem.append(audio_elem)
 
         # New flag (from has_episode_info or epg_flags)
         if program.get("has_episode_info") or program.get("epg_flags"):

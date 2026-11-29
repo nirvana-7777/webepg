@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 class SchemaManager:
     """Manages database schema creation and migrations."""
 
-    SCHEMA_VERSION = 11
+    SCHEMA_VERSION = 12
     # The version that SCHEMA_SQL represents (the initial/baseline schema).
     # Migrations run from this version up to SCHEMA_VERSION on fresh installs,
     # so SCHEMA_SQL should stay a faithful "version 1" snapshot -- do not fold
@@ -389,6 +389,17 @@ class SchemaManager:
             cls._update_schema_version(conn, 11)
             if to_version > 11:
                 cls._migrate_database(conn, 11, to_version)
+            return
+
+        # Migration: version 11 -> 12
+        if from_version == 11 and to_version >= 12:
+            logger.info("Applying migration 11 -> 12")
+            from ..database.migrations.v12_av_attributes import migrate_v11_to_v12
+
+            migrate_v11_to_v12(conn)
+            cls._update_schema_version(conn, 12)
+            if to_version > 12:
+                cls._migrate_database(conn, 12, to_version)
             return
 
         # If we get here, no migration path was found
