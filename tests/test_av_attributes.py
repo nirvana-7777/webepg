@@ -75,7 +75,7 @@ def _seed(db, provider_name="magenta2"):
 
 
 def test_fresh_database_is_v12_with_av_columns(db):
-    assert SchemaManager.SCHEMA_VERSION == 12
+    assert SchemaManager.SCHEMA_VERSION >= 12
     assert AV_COLUMNS <= {r[1] for r in db.fetchall("PRAGMA table_info(programs)")}
 
 

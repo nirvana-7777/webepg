@@ -203,6 +203,7 @@ class UltimateBackendDetailEnrichmentService:
                 video_color     = COALESCE(?, video_color),
                 audio_codec     = COALESCE(?, audio_codec),
                 audio_channels  = COALESCE(?, audio_channels),
+                provider_vod_id = COALESCE(?, provider_vod_id),
                 has_details     = 1,
                 enriched_at     = ?,
                 detail_fetch_attempts = detail_fetch_attempts + 1
@@ -240,6 +241,7 @@ class UltimateBackendDetailEnrichmentService:
                 details.get("video_color") or None,
                 details.get("audio_codec") or None,
                 _positive_int(details.get("audio_channels")),
+                details.get("provider_vod_id") or None,
                 now,
                 provider_id,
                 schedule_id,

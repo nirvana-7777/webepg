@@ -144,6 +144,8 @@ class Program:
     video_color: Optional[str] = None
     audio_codec: Optional[str] = None
     audio_channels: Optional[int] = None
+    # Provider's own VOD reference (e.g. magenta2 GN_ id)
+    provider_vod_id: Optional[str] = None
     # Ultimate Backend fields (NULL for other sources)
     ultimate_epg_id: Optional[int] = None
     schedule_id: Optional[str] = None
@@ -210,6 +212,7 @@ class Program:
             video_color=_safe("video_color"),
             audio_codec=_safe("audio_codec"),
             audio_channels=_safe("audio_channels"),
+            provider_vod_id=_safe("provider_vod_id"),
             # Ultimate Backend fields — use _safe() so rows from other sources
             # that predate v3 don't raise KeyError
             ultimate_epg_id=_safe("ultimate_epg_id"),
@@ -296,6 +299,8 @@ class Program:
             result["audio_codec"] = self.audio_codec
         if self.audio_channels is not None:
             result["audio_channels"] = self.audio_channels
+        if self.provider_vod_id is not None:
+            result["provider_vod_id"] = self.provider_vod_id
 
         # Include Ultimate Backend fields only when present so the API
         # response stays clean for programs from other sources.
