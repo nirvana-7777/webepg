@@ -105,3 +105,46 @@ def get_channel_programs(channel_identifier):
     except Exception as e:
         logger.error(f"Error getting programs for channel {channel_identifier}: {e}")
         return jsonify({"error": str(e)}), 500
+
+MAX_BATCH_CHANNELS = 100
+
+
+@channels_bp.route("/programs", methods=["GET"])
+def get_programs_batch():
+    """
+    Programs of several channels for one time range.
+
+    Query: channel (repeated, max 100), start, end (ISO 8601), provider (optional).
+    Response: {"programs": {<identifier as requested>: [...]}}; an unknown
+    channel gets an empty list.
+    """
+    try:
+        epg_service = ServiceRegistry.epg_service
+        assert epg_service is not None, "EPG service not initialized"
+
+        identifiers = list(dict.fromkeys(c for c in request.args.getlist("channel") if c))
+        if not identifiers or len(identifiers) > MAX_BATCH_CHANNELS:
+            return jsonify({"error": f"1 to {MAX_BATCH_CHANNELS} channel parameters required"}), 400
+        try:
+            start = isoparse(request.args.get("start", ""))
+            end = isoparse(request.args.get("end", ""))
+        except ValueError as e:
+            return jsonify({"error": f"Invalid datetime format: {e}"}), 400
+        if start >= end:
+            return jsonify({"error": "Start time must be before end time"}), 400
+
+        provider = request.args.get("provider")
+        result = {}
+        for identifier in identifiers:
+            channel = None
+            if provider:
+                channel = epg_service.get_channel_by_provider_and_id(provider, identifier)
+            if not channel:
+                channel = epg_service.get_channel_by_id_or_alias(identifier)
+            programs = epg_service.get_programs(channel.id, start, end) if channel else []
+            result[identifier] = [program.to_dict() for program in programs]
+        return jsonify({"programs": result})
+
+    except Exception as e:
+        logger.error(f"Error getting programs batch: {e}")
+        return jsonify({"error": "internal error"}), 500
